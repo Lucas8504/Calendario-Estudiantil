@@ -9,18 +9,41 @@ public partial class NewTaskPage : ContentPage
     private readonly ISubjectService _subjectService;
     private readonly ITaskService _taskService;
     private readonly Subject? _preselectedSubject;
+
+    /// <summary>Si no es null, la página está en modo edición de esta tarea.</summary>
+    private readonly TaskItem? _taskToEdit;
+
     private List<Subject> _subjects = new();
 
+    /// <summary>Modo crear (opcionalmente con materia preseleccionada).</summary>
     public NewTaskPage(ISubjectService subjectService, ITaskService taskService, Subject? preselectedSubject = null)
     {
         InitializeComponent();
         _subjectService = subjectService;
         _taskService = taskService;
         _preselectedSubject = preselectedSubject;
-        
+        _taskToEdit = null;
+
         // Inicializar fecha por defecto: mañana a las 08:00
         DueDatePicker.Date = DateTime.Today.AddDays(1);
         DueTimePicker.Time = new TimeSpan(8, 0, 0);
+    }
+
+    /// <summary>Modo editar: prellena todos los campos con la tarea existente.</summary>
+    public NewTaskPage(ISubjectService subjectService, ITaskService taskService, TaskItem taskToEdit)
+    {
+        InitializeComponent();
+        _subjectService = subjectService;
+        _taskService = taskService;
+        _taskToEdit = taskToEdit;
+
+        Title = "Editar Tarea";
+        SaveButton.Text = "Guardar";
+        TitleEntry.Text = taskToEdit.Title;
+        DescriptionEditor.Text = taskToEdit.Description;
+        DueDatePicker.Date = taskToEdit.DueDate.Date;
+        DueTimePicker.Time = taskToEdit.DueDate.TimeOfDay;
+        NotificationHoursEntry.Text = taskToEdit.NotificationHours.ToString();
     }
 
     protected override async void OnAppearing()
@@ -37,8 +60,13 @@ public partial class NewTaskPage : ContentPage
         SubjectPicker.ItemsSource = _subjects;
         if (_subjects.Any())
         {
-            // Si hay materia pre-seleccionada, buscarla y seleccionarla
-            if (_preselectedSubject != null)
+            // En modo edición, la materia es la de la tarea; si no, la preseleccionada.
+            if (_taskToEdit != null)
+            {
+                var editIndex = _subjects.FindIndex(s => s.Id == _taskToEdit.SubjectId);
+                SubjectPicker.SelectedIndex = editIndex >= 0 ? editIndex : 0;
+            }
+            else if (_preselectedSubject != null)
             {
                 var index = _subjects.FindIndex(s => s.Id == _preselectedSubject.Id);
                 SubjectPicker.SelectedIndex = index >= 0 ? index : 0;
@@ -149,9 +177,29 @@ public partial class NewTaskPage : ContentPage
                 return;
             }
 
-            // 4. Crear la tarea
+            // 4. Modo edición: actualizar la tarea existente (sin crear duplicado)
             var selectedSubject = _subjects[SubjectPicker.SelectedIndex];
             var dueDate = DueDatePicker.Date.Add(DueTimePicker.Time);
+
+            if (_taskToEdit != null)
+            {
+                _taskToEdit.Title = title;
+                _taskToEdit.Description = DescriptionEditor.Text?.Trim() ?? string.Empty;
+                _taskToEdit.SubjectId = selectedSubject.Id;
+                _taskToEdit.DueDate = dueDate;
+                _taskToEdit.NotificationHours = notificationHours;
+
+                await _taskService.UpdateAsync(_taskToEdit);
+
+                // La notificación anterior quedó con la fecha vieja: cancelar y reagendar.
+                await _taskService.CancelNotificationAsync(_taskToEdit.Id);
+                if (_taskToEdit.Status == ItemStatus.Pending)
+                    await _taskService.ScheduleNotificationAsync(_taskToEdit);
+
+                await DisplayAlert("Éxito", $"Tarea '{title}' actualizada.", "OK");
+                await Navigation.PopAsync();
+                return;
+            }
 
             var task = new TaskItem
             {

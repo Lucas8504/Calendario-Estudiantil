@@ -26,7 +26,7 @@ public class TaskItem
     [NotNull, MaxLength(200)]
     public string Title { get; set; } = string.Empty;
 
-    [MaxLength(1000)]
+    [MaxLength(5000)]
     public string Description { get; set; } = string.Empty;
 
     /// <summary>

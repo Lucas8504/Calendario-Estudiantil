@@ -91,7 +91,8 @@ public partial class TaskDetailPage : ContentPage
     {
         try
         {
-            await Navigation.PushAsync(new NewTaskPage(_subjectService, _taskService));
+            // Modo edición: el formulario abre prellenado y guarda con UpdateAsync.
+            await Navigation.PushAsync(new NewTaskPage(_subjectService, _taskService, Task));
         }
         catch (Exception ex)
         {
