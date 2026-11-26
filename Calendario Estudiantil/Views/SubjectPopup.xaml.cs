@@ -64,4 +64,25 @@ public partial class SubjectPopup : Popup
     {
         Close();
     }
+
+    /// <summary>
+    /// Tocar el nombre de una tarea abre su página de detalle
+    /// (misma página que se abre desde TasksPage).
+    /// </summary>
+    private async void OnTaskTapped(object sender, TappedEventArgs e)
+    {
+        if (sender is VisualElement element && element.BindingContext is TaskItem task)
+        {
+            try
+            {
+                Close();
+                await Application.Current!.MainPage!.Navigation.PushAsync(
+                    new TaskDetailPage(task, _taskService, _subjectService));
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Error abriendo detalle de tarea: {ex.Message}");
+            }
+        }
+    }
 }

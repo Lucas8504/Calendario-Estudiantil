@@ -128,29 +128,8 @@ namespace Calendario_Estudiantil.Views;
         {
             try
             {
-                var task = taskDisplay.TaskItem;
-                var options = task.Status == ItemStatus.Completed
-                    ? new[] { "Eliminar" }
-                    : new[] { "Completar", "Eliminar" };
-
-                var action = await CurrentPage.DisplayActionSheet(
-                    task.Title,
-                    "Cancelar",
-                    null,
-                    options);
-
-                if (action == "Completar")
-                {
-                    await _viewModel.CompleteTaskAsync(taskDisplay);
-                }
-                else if (action == "Eliminar")
-                {
-                    var confirm = await CurrentPage.DisplayAlert("Confirmar", "¿Eliminar esta tarea?", "Sí", "No");
-                    if (confirm)
-                    {
-                        await _viewModel.DeleteTaskAsync(taskDisplay);
-                    }
-                }
+                var detailPage = new TaskDetailPage(taskDisplay.TaskItem, _taskService, _subjectService);
+                await RootNavigation.PushAsync(detailPage);
             }
             catch (Exception ex)
             {

@@ -1,0 +1,23 @@
+# Feature: Detalle de tarea + base para reconocimiento de imagen
+
+**Objetivo**: pantalla de detalle de tarea (descripción completa, completar/eliminar/editar) accesible desde TasksPage y SubjectPopup; ampliar Description; preparar el terreno para el flujo de foto → Gemini Vision → tarea preagendada.
+**Rama**: feature/task-detail (sobre master 55733d0) — commit directo en rama.
+**Test runner**: `dotnet test tests\Calendario.Estudiantil.Voice.Tests`.
+
+## Specs
+- S1: TaskItem.Description debe poder guardar trabajos prácticos completos (MaxLength 1000 → 5000). Editor de NewTaskPage más alto y con scroll del page.
+- S2: TaskDetailPage scrollable: título, materia, vencimiento, estado con color, descripción completa, botones Editar / Completar-Pendiente (toggle) / Eliminar con confirmación.
+- S3: Desde SubjectPopup, tocar el nombre de una tarea en la lista abre TaskDetailPage (cierra el popup antes).
+- S4: Desde TasksPage, tocar una tarea abre TaskDetailPage (reemplaza el ActionSheet anterior).
+- S5: Al volver del detalle, el tab activo se refresca (MainPage.RefreshCurrentTabAsync pública).
+- S6 (siguiente iteración): foto de pizarrón/hoja → Gemini Vision → título, materia, fecha, día y descripción completa (puntos del TP) → prellenar confirmación → guardar.
+
+## Tasks
+- [x] T1 | S2,S4,S5 | inline | TaskDetailPage creada + navegación desde TasksPage + refresh al volver | commit: (this commit)
+- [x] T2 | S3 | inline | Navegación desde SubjectPopup al tocar tarea | commit: (this commit)
+- [ ] T3 | S1 | inline | Description 5000 + editor más alto en NewTaskPage
+- [ ] T4 | S6 | delegated | Investigar multimodal de gemini-3.5-flash y diseñar flujo de imagen
+
+## Log
+L1 (2026-11-26): Solicitud original del usuario: agregar reconocimiento de imagen (foto de pizarrón/hoja escrita → IA reconoce materia, día, fecha, título/tema y prepara la tarea para agendar) y descripción amplia de tareas con página de detalle scrollable desde SubjectPopup y TasksPage. El usuario pidió análisis integral y menos consultas intermedias.
+L2 (2026-11-26): Fix de runtime reportado por el usuario (screenshot): al tocar tarea crasheaba con "Unable to resolve service for type 'TaskItem'" — causa: GetService<TaskDetailPage>() en OnTaskTapped intentaba resolver el ctor (requiere TaskItem, no registrado en DI). Eliminada la resolución DI; ahora `new TaskDetailPage(...)` directo. Además: .Result del ctor movido a OnAppearing async; SubjectNameLabel tenía un binding literal ("Materia: {Binding SubjectName}") que nunca evaluaba — ahora lo setea el code-behind; botón de estado siempre habilitado (toggle válido en ambos sentidos); RefreshCurrentTabAsync ahora pública y llamada en OnDisappearing para refrescar Tareas/Calendario al volver; SubjectPopup: TapGestureRecognizer en cada título de tarea + OnTaskTapped que cierra el popup y navega. Builds 0 errores (Win+Android), suite 67/67.

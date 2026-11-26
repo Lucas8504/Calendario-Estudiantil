@@ -77,7 +77,11 @@
                             <Label Text="{Binding Title}"
                                    FontSize="13"
                                    TextColor="{AppThemeBinding Light=#512BD4, Dark=#7B68EE}"
-                                   Padding="5"/>
+                                   Padding="5">
+                                <Label.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnTaskTapped"/>
+                                </Label.GestureRecognizers>
+                            </Label>
                         </DataTemplate>
                     </CollectionView.ItemTemplate>
                 </CollectionView>

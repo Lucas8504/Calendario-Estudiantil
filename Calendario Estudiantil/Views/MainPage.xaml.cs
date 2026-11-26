@@ -256,7 +256,8 @@ public partial class MainPage : ContentPage
             await RefreshCurrentTabAsync();
     }
 
-    private async Task RefreshCurrentTabAsync()
+    /// <summary>Público para que páginas apiladas (p. ej. TaskDetailPage) refresquen el tab activo al volver.</summary>
+    public async Task RefreshCurrentTabAsync()
     {
         try
         {

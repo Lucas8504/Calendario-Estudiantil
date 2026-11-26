@@ -62,6 +62,7 @@ namespace Calendario_Estudiantil
             builder.Services.AddTransient<SettingsPage>();
             builder.Services.AddTransient<NewSchedulePage>();
             builder.Services.AddTransient<NewTaskPage>();
+            builder.Services.AddTransient<TaskDetailPage>();
 
             // Controles
             builder.Services.AddTransient<BottomNavView>();
