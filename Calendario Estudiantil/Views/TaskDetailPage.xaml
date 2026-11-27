@@ -6,7 +6,7 @@
              NavigationPage.HasNavigationBar="True">
 
     <ScrollView>
-        <Grid Padding="16" RowDefinitions="Auto,Auto,Auto,Auto,Auto,*">
+        <Grid Padding="16" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
 
             <!-- Título -->
             <Label Grid.Row="0"
@@ -52,19 +52,25 @@
             <!-- Botones -->
             <HorizontalStackLayout Grid.Row="5"
                                    Spacing="12"
-                                   Margin="0,10,0,0">
+                                   Margin="0,10,0,20">
                 <Button Text="Editar"
                         Clicked="OnEdit"
                         BackgroundColor="#2196F3"
-                        TextColor="White" />
+                        TextColor="White"
+                        WidthRequest="100"
+                        HeightRequest="40" />
                 <Button x:Name="CompleteButton"
                         Clicked="OnToggleStatus"
                         BackgroundColor="Green"
-                        TextColor="White" />
+                        TextColor="White"
+                        WidthRequest="120"
+                        HeightRequest="40" />
                 <Button Text="Eliminar"
                         Clicked="OnDelete"
                         BackgroundColor="#F44336"
-                        TextColor="White" />
+                        TextColor="White"
+                        WidthRequest="100"
+                        HeightRequest="40" />
             </HorizontalStackLayout>
 
         </Grid>
