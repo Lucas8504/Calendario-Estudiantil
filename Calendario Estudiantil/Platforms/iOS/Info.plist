@@ -4,6 +4,12 @@
 <dict>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>La app usa el microfono para escuchar comandos de voz y crear o modificar tareas, materias y horarios con tu voz.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>La app usa la cámara para fotografiar pizarrones u hojas escritas y extraer tareas automáticamente con IA.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>La app accede a la galería para que puedas elegir una foto existente de un pizarrón o hoja escrita.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>La app puede guardar capturas si lo deseás.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIDeviceFamily</key>

@@ -3,6 +3,7 @@ using Calendario_Estudiantil.Helpers;
 using Calendario_Estudiantil.Configuration;
 using Calendario_Estudiantil.Models;
 using Calendario_Estudiantil.Services;
+using Calendario_Estudiantil.Services.Voice;
 using Calendario_Estudiantil.ViewModels;
 using Microsoft.Maui.Controls;
 using System.Globalization;
@@ -25,9 +26,11 @@ namespace Calendario_Estudiantil.Views;
             ? nav.CurrentPage
             : Application.Current!.MainPage!;
 
-        private readonly TasksViewModel _viewModel;
+private readonly TasksViewModel _viewModel;
         private readonly ISubjectService _subjectService;
-    private readonly ITaskService _taskService;
+        private readonly ITaskService _taskService;
+        private readonly IToolRegistry _toolRegistry;
+        private readonly IGeminiClient _geminiClient;
 
     // Cached colors to avoid repeated Color.FromArgb allocations
     private static readonly Color CachedGray666 = Color.FromArgb("#666666");
@@ -43,7 +46,7 @@ namespace Calendario_Estudiantil.Views;
     // Filtros disponibles
     private static readonly string[] FilterOptions = { "Todos", "Hoy", "Pendientes", "Vencidas" };
 
-    public TasksPage(TasksViewModel viewModel, ISubjectService subjectService, ITaskService taskService)
+    public TasksPage(TasksViewModel viewModel, ISubjectService subjectService, ITaskService taskService, IToolRegistry toolRegistry, IGeminiClient geminiClient)
     {
         InitializeComponent();
         SubtitleLabel.Text = DateTime.Now.ToString("MMMM yyyy", CultureInfo.GetCultureInfo("es-ES")).ToUpperInvariant();
@@ -51,6 +54,8 @@ namespace Calendario_Estudiantil.Views;
         _viewModel = viewModel;
         _subjectService = subjectService;
         _taskService = taskService;
+        _toolRegistry = toolRegistry;
+        _geminiClient = geminiClient;
         
         BindingContext = _viewModel;
         BuildFilterTabs();
@@ -128,7 +133,7 @@ namespace Calendario_Estudiantil.Views;
         {
             try
             {
-                var detailPage = new TaskDetailPage(taskDisplay.TaskItem, _taskService, _subjectService);
+                var detailPage = new TaskDetailPage(taskDisplay.TaskItem, _taskService, _subjectService, _toolRegistry, _geminiClient);
                 await RootNavigation.PushAsync(detailPage);
             }
             catch (Exception ex)
@@ -157,15 +162,16 @@ namespace Calendario_Estudiantil.Views;
         await NotificationHelper.ShowPendingTasksAsync(CurrentPage, _taskService, _subjectService);
     }
 
-    private async void OnCreateTask(object sender, EventArgs e)
+private async void OnCreateTask(object sender, EventArgs e)
+{
+    try
     {
-        try
-        {
-            await RootNavigation.PushAsync(new NewTaskPage(_subjectService, _taskService));
-        }
-        catch (Exception ex)
-        {
-            await CurrentPage.DisplayAlert("Error", $"No se pudo abrir la página de nueva tarea: {ex.Message}", "OK");
-        }
+        var newTaskPage = new NewTaskPage(_subjectService, _taskService, _toolRegistry, _geminiClient);
+        await RootNavigation.PushAsync(newTaskPage);
     }
+    catch (Exception ex)
+    {
+        await CurrentPage.DisplayAlert("Error", $"No se pudo abrir la página de nueva tarea: {ex.Message}", "OK");
+    }
+}
 }

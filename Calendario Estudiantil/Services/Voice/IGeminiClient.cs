@@ -27,4 +27,23 @@ public interface IGeminiClient
         DateTime today,
         string? voiceContext = null,
         CancellationToken ct = default);
+
+    /// <summary>
+    /// Analiza una foto (pizarrón, hoja o cuaderno) con Gemini Vision y devuelve
+    /// un borrador de tarea prellenado. No guarda nada: la UI muestra el borrador
+    /// en el formulario y el usuario revisa y confirma.
+    /// </summary>
+    /// <param name="imageStream">Stream de la imagen (JPEG/PNG).</param>
+    /// <param name="mimeType">Tipo MIME de la imagen (p. ej. image/jpeg).</param>
+    /// <param name="today">Hoy, para resolver fechas relativas de la imagen.</param>
+    /// <param name="voiceContext">Estado actual de la app (materias existentes, etc.).</param>
+    /// <param name="ct">Token de cancelación.</param>
+    /// <returns>El borrador, o null si la respuesta no contiene una tarea legible.</returns>
+    /// <exception cref="InvalidOperationException">Si GEMINI_API_KEY no está configurada.</exception>
+    Task<TaskDraft?> GetTaskDraftFromImageAsync(
+        Stream imageStream,
+        string mimeType,
+        DateTime today,
+        string? voiceContext = null,
+        CancellationToken ct = default);
 }

@@ -1,5 +1,6 @@
 using Calendario_Estudiantil.Models;
 using Calendario_Estudiantil.Services;
+using Calendario_Estudiantil.Services.Voice;
 using Microsoft.Maui.Controls;
 
 namespace Calendario_Estudiantil.Views;
@@ -13,14 +14,19 @@ public partial class TaskDetailPage : ContentPage
 {
     private readonly ITaskService _taskService;
     private readonly ISubjectService _subjectService;
+    private readonly IToolRegistry _toolRegistry;
+    private readonly IGeminiClient _geminiClient;
 
     private TaskItem Task => (TaskItem)BindingContext!;
 
-    public TaskDetailPage(TaskItem taskItem, ITaskService taskService, ISubjectService subjectService)
+    public TaskDetailPage(TaskItem taskItem, ITaskService taskService, ISubjectService subjectService,
+                          IToolRegistry toolRegistry, IGeminiClient geminiClient)
     {
         InitializeComponent();
         _taskService = taskService;
         _subjectService = subjectService;
+        _toolRegistry = toolRegistry;
+        _geminiClient = geminiClient;
         BindingContext = taskItem;
         Title = taskItem.Title;
     }
@@ -92,7 +98,7 @@ public partial class TaskDetailPage : ContentPage
         try
         {
             // Modo edición: el formulario abre prellenado y guarda con UpdateAsync.
-            await Navigation.PushAsync(new NewTaskPage(_subjectService, _taskService, Task));
+            await Navigation.PushAsync(new NewTaskPage(_subjectService, _taskService, _toolRegistry, _geminiClient, Task));
         }
         catch (Exception ex)
         {

@@ -1,6 +1,7 @@
 using Calendario_Estudiantil.Helpers;
 using Calendario_Estudiantil.Models;
 using Calendario_Estudiantil.Services;
+using Calendario_Estudiantil.Services.Voice;
 using CommunityToolkit.Maui.Views;
 using System.Collections.ObjectModel;
 
@@ -12,15 +13,20 @@ public partial class SubjectPopup : Popup
     private readonly Schedule _schedule;
     private readonly ISubjectService _subjectService;
     private readonly ITaskService _taskService;
+    private readonly IToolRegistry _toolRegistry;
+    private readonly IGeminiClient _geminiClient;
 
-    public SubjectPopup(Subject subject, Schedule schedule, 
-                         ISubjectService subjectService, ITaskService taskService)
+    public SubjectPopup(Subject subject, Schedule schedule,
+                         ISubjectService subjectService, ITaskService taskService,
+                         IToolRegistry toolRegistry, IGeminiClient geminiClient)
     {
         InitializeComponent();
         _subject = subject;
         _schedule = schedule;
         _subjectService = subjectService;
-        _taskService = taskService;
+        _taskService = _taskService;
+        _toolRegistry = _toolRegistry;
+        _geminiClient = _geminiClient;
 
         // Cargar datos en UI
         TitleLabel.Text = subject.Name;
@@ -29,6 +35,14 @@ public partial class SubjectPopup : Popup
 
         // Cargar tareas de la materia
         LoadTasksAsync();
+    }
+
+    private void OnAddTask(object sender, EventArgs e)
+    {
+        // Cerrar popup y navegar a NewTaskPage con la materia pre-seleccionada
+        Close();
+        Application.Current?.MainPage?.Navigation.PushAsync(
+            new NewTaskPage(_subjectService, _taskService, _toolRegistry, _geminiClient, _subject));
     }
 
     private async void LoadTasksAsync()
@@ -52,14 +66,6 @@ public partial class SubjectPopup : Popup
             new NewSchedulePage(_subject, _schedule, _subjectService));
     }
 
-    private void OnAddTask(object sender, EventArgs e)
-    {
-        // Cerrar popup y navegar a NewTaskPage con la materia pre-seleccionada
-        Close();
-        Application.Current?.MainPage?.Navigation.PushAsync(
-            new NewTaskPage(_subjectService, _taskService, _subject));
-    }
-
     private void OnCancel(object sender, EventArgs e)
     {
         Close();
@@ -77,7 +83,7 @@ public partial class SubjectPopup : Popup
             {
                 Close();
                 await Application.Current!.MainPage!.Navigation.PushAsync(
-                    new TaskDetailPage(task, _taskService, _subjectService));
+                    new TaskDetailPage(task, _taskService, _subjectService, _toolRegistry, _geminiClient));
             }
             catch (Exception ex)
             {

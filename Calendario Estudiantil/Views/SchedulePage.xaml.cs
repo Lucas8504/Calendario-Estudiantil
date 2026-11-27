@@ -5,6 +5,7 @@ using Calendario_Estudiantil.Helpers;
 using Calendario_Estudiantil.Models;
 using Calendario_Estudiantil.Models.Ui;
 using Calendario_Estudiantil.Services;
+using Calendario_Estudiantil.Services.Voice;
 using Calendario_Estudiantil.ViewModels;
 using CommunityToolkit.Maui.Views;
 using System.Globalization;
@@ -30,7 +31,9 @@ namespace Calendario_Estudiantil.Views;
 
         private readonly ScheduleDayViewModel _viewModel;
         private readonly ISubjectService _subjectService;
-    private readonly ITaskService _taskService;
+        private readonly ITaskService _taskService;
+        private readonly IToolRegistry _toolRegistry;
+        private readonly IGeminiClient _geminiClient;
 
     // Cached colors to avoid repeated Color.FromArgb allocations
     private static readonly Color CachedGray666 = Color.FromArgb("#666666");
@@ -40,12 +43,14 @@ namespace Calendario_Estudiantil.Views;
     private static readonly Color CachedLight333333 = Color.FromArgb("#333333");
     private static readonly Color CachedDarkA0A0A0 = Color.FromArgb("#A0A0A0");
     private static readonly Color CachedLightGray = Colors.Gray;
-    private static readonly Color CachedDarkFF5252 = Color.FromArgb("#FF5252");
-    private static readonly Color CachedLightE53E3E = Color.FromArgb("#E53E3E");
     private static readonly Color CachedDark2C1A1A = Color.FromArgb("#2C1A1A");
     private static readonly Color CachedLightFFF5F5 = Color.FromArgb("#FFF5F5");
+    private static readonly Color CachedDarkFF5252 = Color.FromArgb("#FF5252");
+    private static readonly Color CachedLightE53E3E = Color.FromArgb("#E53E3E");
+    private static readonly Color CachedDark2C1A1A2 = Color.FromArgb("#2C1A1A");
+    private static readonly Color CachedLightFFF5F52 = Color.FromArgb("#FFF5F5");
 
-    public SchedulePage(ScheduleDayViewModel viewModel, ISubjectService subjectService, ITaskService taskService)
+    public SchedulePage(ScheduleDayViewModel viewModel, ISubjectService subjectService, ITaskService taskService, IToolRegistry toolRegistry, IGeminiClient geminiClient)
     {
         InitializeComponent();
         SubtitleLabel.Text = DateTime.Now.ToString("MMMM yyyy", CultureInfo.GetCultureInfo("es-ES")).ToUpperInvariant();
@@ -53,6 +58,8 @@ namespace Calendario_Estudiantil.Views;
         _viewModel = viewModel;
         _subjectService = subjectService;
         _taskService = taskService;
+        _toolRegistry = toolRegistry;
+        _geminiClient = geminiClient;
         
         BindingContext = _viewModel;
         BuildDayTabs();
@@ -291,7 +298,7 @@ namespace Calendario_Estudiantil.Views;
         {
             try
             {
-                var popup = new SubjectPopup(card.Subject, card.Schedule, _subjectService, _taskService);
+                var popup = new SubjectPopup(card.Subject, card.Schedule, _subjectService, _taskService, _toolRegistry, _geminiClient);
                 CurrentPage.ShowPopup(popup);
             }
             catch (Exception ex)

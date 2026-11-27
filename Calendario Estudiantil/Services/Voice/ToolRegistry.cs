@@ -679,7 +679,7 @@ public sealed class ToolRegistry : IToolRegistry
     /// "Físico-Química", "Físico Química" y la forma unida que devuelve el STT,
     /// "Fisicoquimica", comparan todas igual.
     /// </summary>
-    private static string Normalize(string value)
+    public static string Normalize(string value)
     {
         if (string.IsNullOrWhiteSpace(value))
             return string.Empty;

@@ -18,88 +18,101 @@ public sealed class InMemoryStore
     public List<TaskItem> Tasks { get; } = new();
     public List<Schedule> Schedules { get; } = new();
 
-    public Subject AddSubject(string name, string color = "#512BD4")
-    {
-        var subject = new Subject { Id = _nextSubjectId++, Name = name, ColorHex = color };
-        Subjects.Add(subject);
-        return subject;
-    }
-
-    public TaskItem AddTask(int subjectId, string title, DateTime dueDate, ItemStatus status = ItemStatus.Pending)
-    {
-        var task = new TaskItem
-        {
-            Id = _nextTaskId++,
-            SubjectId = subjectId,
-            Title = title,
-            DueDate = dueDate,
-            Status = status
-        };
-        Tasks.Add(task);
-        return task;
-    }
-
-    public Schedule AddSchedule(int subjectId, DiaSemana day, TimeSpan start, TimeSpan end)
-    {
-        var schedule = new Schedule
-        {
-            Id = _nextScheduleId++,
-            SubjectId = subjectId,
-            Day = day,
-            StartTime = start,
-            EndTime = end
-        };
-        Schedules.Add(schedule);
-        return schedule;
-    }
-
+    public int NextSubjectId() => _nextSubjectId++;
     public int NextTaskId() => _nextTaskId++;
     public int NextScheduleId() => _nextScheduleId++;
-}
 
-public sealed class FakeSubjectService : ISubjectService
-{
-    private readonly InMemoryStore _store;
-
-    public FakeSubjectService(InMemoryStore store) => _store = store;
-
-    public Task<List<Subject>> GetAllAsync() => Task.FromResult(_store.Subjects.ToList());
-
-    public Task<Subject> GetByIdAsync(int id) =>
-        Task.FromResult(_store.Subjects.FirstOrDefault(s => s.Id == id)!);
-
-    public Task<int> CreateAsync(Subject subject)
+    public Task<int> AddSubjectAsync(Subject subject)
     {
-        subject.Id = _store.Subjects.Count + 1;
-        _store.Subjects.Add(subject);
+        subject.Id = NextSubjectId();
+        Subjects.Add(subject);
         return Task.FromResult(subject.Id);
     }
 
-    public Task<int> UpdateAsync(Subject subject) => Task.FromResult(1);
-
-    public Task<int> DeleteAsync(Subject subject)
+    public int AddSubject(Subject subject)
     {
-        _store.Subjects.RemoveAll(s => s.Id == subject.Id);
+        subject.Id = NextSubjectId();
+        Subjects.Add(subject);
+        return subject.Id;
+    }
+
+    public Task<int> UpdateSubjectAsync(Subject subject) => Task.FromResult(1);
+
+    public Task<int> DeleteSubjectAsync(Subject subject)
+    {
+        Subjects.RemoveAll(s => s.Id == subject.Id);
         return Task.FromResult(1);
     }
 
-    public Task<List<Schedule>> GetSchedulesAsync(int subjectId) =>
-        Task.FromResult(_store.Schedules.Where(s => s.SubjectId == subjectId).ToList());
-
-    public Task<int> AddScheduleAsync(Schedule schedule)
+    public Task<int> AddTaskAsync(TaskItem task)
     {
-        schedule.Id = _store.NextScheduleId();
-        _store.Schedules.Add(schedule);
+        task.Id = NextTaskId();
+        Tasks.Add(task);
+        return Task.FromResult(task.Id);
+    }
+
+    public int AddTask(TaskItem task)
+    {
+        task.Id = NextTaskId();
+        Tasks.Add(task);
+        return task.Id;
+    }
+
+    public Task<int> UpdateTaskAsync(TaskItem task) => Task.FromResult(1);
+
+    public Task<int> UpdateTaskStatusAsync(int taskId, ItemStatus status)
+    {
+        var task = Tasks.FirstOrDefault(t => t.Id == taskId);
+        if (task is not null)
+            task.Status = status;
+        return Task.FromResult(1);
+    }
+
+    public Task<int> DeleteTaskAsync(TaskItem task)
+    {
+        Tasks.RemoveAll(t => t.Id == task.Id);
+        return Task.FromResult(1);
+    }
+
+    public Task<List<Subtask>> GetSubtasksAsync(int taskItemId) => Task.FromResult(new List<Subtask>());
+    public Task<int> AddSubtaskAsync(Subtask subtask) => Task.FromResult(1);
+    public Task<int> UpdateSubtaskAsync(Subtask subtask) => Task.FromResult(1);
+    public Task<int> DeleteSubtaskAsync(Subtask subtask) => Task.FromResult(1);
+    public Task<int> DeleteSubtasksByTaskAsync(int taskItemId) => Task.FromResult(1);
+    public Task<Dictionary<int, List<Subtask>>> GetSubtasksForTasksAsync(IEnumerable<int> taskIds) => Task.FromResult(new Dictionary<int, List<Subtask>>());
+
+    public Task<List<Schedule>> GetAllSchedulesAsync() => Task.FromResult(Schedules.ToList());
+public Task<int> AddScheduleAsync(Schedule schedule)
+    {
+        schedule.Id = NextScheduleId();
+        Schedules.Add(schedule);
         return Task.FromResult(schedule.Id);
     }
 
-    public Task<int> UpdateScheduleAsync(Schedule schedule) => Task.FromResult(1);
+    public int AddSchedule(Schedule schedule)
+    {
+        schedule.Id = NextScheduleId();
+        Schedules.Add(schedule);
+        return schedule.Id;
+    }
 
+    public Task<int> UpdateScheduleAsync(Schedule schedule) => Task.FromResult(1);
     public Task<int> DeleteScheduleAsync(Schedule schedule)
     {
-        _store.Schedules.RemoveAll(s => s.Id == schedule.Id);
+        Schedules.RemoveAll(s => s.Id == schedule.Id);
         return Task.FromResult(1);
     }
+    public Task<int> DeleteSchedulesBySubjectAsync(int subjectId)
+    {
+        int removed = Schedules.RemoveAll(s => s.SubjectId == subjectId);
+        return Task.FromResult(removed);
+    }
+    public Task<int> DeleteTasksBySubjectAsync(int subjectId)
+    {
+        int removed = Tasks.RemoveAll(t => t.SubjectId == subjectId);
+        return Task.FromResult(removed);
+    }
+    public Task<Dictionary<int, List<Schedule>>> GetSchedulesForSubjectsAsync(IEnumerable<int> subjectIds) => Task.FromResult(new Dictionary<int, List<Schedule>>());
 }
 
 public sealed class FakeTaskService : ITaskService
@@ -109,28 +122,17 @@ public sealed class FakeTaskService : ITaskService
     public FakeTaskService(InMemoryStore store) => _store = store;
 
     public Task<List<TaskItem>> GetAllAsync() => Task.FromResult(_store.Tasks.ToList());
-
-    public Task<List<TaskItem>> GetBySubjectAsync(int subjectId) =>
-        Task.FromResult(_store.Tasks.Where(t => t.SubjectId == subjectId).ToList());
-
-    public Task<List<TaskItem>> GetForTodayAsync() =>
-        Task.FromResult(_store.Tasks.Where(t => t.DueDate.Date == DateTime.Today).ToList());
-
-    public Task<List<TaskItem>> GetPendingAsync(int daysBack = 60, int daysForward = 60) =>
-        Task.FromResult(_store.Tasks.Where(t => t.Status == ItemStatus.Pending).ToList());
-
-    public Task<TaskItem> GetByIdAsync(int id) =>
-        Task.FromResult(_store.Tasks.FirstOrDefault(t => t.Id == id)!);
-
+    public Task<List<TaskItem>> GetBySubjectAsync(int subjectId) => Task.FromResult(_store.Tasks.Where(t => t.SubjectId == subjectId).ToList());
+    public Task<List<TaskItem>> GetForTodayAsync() => Task.FromResult(_store.Tasks.Where(t => t.DueDate.Date == DateTime.Today).ToList());
+    public Task<List<TaskItem>> GetPendingAsync(int daysBack = 60, int daysForward = 60) => Task.FromResult(_store.Tasks.Where(t => t.Status == ItemStatus.Pending).ToList());
+    public Task<TaskItem> GetByIdAsync(int id) => Task.FromResult(_store.Tasks.FirstOrDefault(t => t.Id == id)!);
     public Task<int> CreateAsync(TaskItem task)
     {
         task.Id = _store.NextTaskId();
         _store.Tasks.Add(task);
         return Task.FromResult(task.Id);
     }
-
     public Task<int> UpdateAsync(TaskItem task) => Task.FromResult(1);
-
     public Task<int> UpdateStatusAsync(int taskId, ItemStatus status)
     {
         var task = _store.Tasks.FirstOrDefault(t => t.Id == taskId);
@@ -138,26 +140,20 @@ public sealed class FakeTaskService : ITaskService
             task.Status = status;
         return Task.FromResult(1);
     }
-
     public Task<int> DeleteAsync(TaskItem task)
     {
         _store.Tasks.RemoveAll(t => t.Id == task.Id);
         return Task.FromResult(1);
     }
-
-    public Task<List<Subtask>> GetSubtasksAsync(int taskItemId) =>
-        Task.FromResult(new List<Subtask>());
-
+    public Task<List<Subtask>> GetSubtasksAsync(int taskItemId) => Task.FromResult(new List<Subtask>());
     public Task<int> AddSubtaskAsync(Subtask subtask) => Task.FromResult(1);
-
     public Task<int> UpdateSubtaskAsync(Subtask subtask) => Task.FromResult(1);
-
     public Task<int> DeleteSubtaskAsync(Subtask subtask) => Task.FromResult(1);
+    public Task<int> DeleteSubtasksByTaskAsync(int taskItemId) => Task.FromResult(1);
+    public Task<Dictionary<int, List<Subtask>>> GetSubtasksForTasksAsync(IEnumerable<int> taskIds) => Task.FromResult(new Dictionary<int, List<Subtask>>());
 
     public Task ScheduleNotificationAsync(TaskItem task) => Task.CompletedTask;
-
     public Task CancelNotificationAsync(int taskId) => Task.CompletedTask;
-
     public bool IsShortAnticipation(int hours) => hours < 12;
 }
 
@@ -170,46 +166,108 @@ public sealed class FakeDatabaseService : IDatabaseService
     public SQLite.SQLiteAsyncConnection Database =>
         throw new NotSupportedException("La base real no se usa en tests.");
 
-    public Task<List<Schedule>> GetAllSchedulesAsync() => Task.FromResult(_store.Schedules.ToList());
+    // Subject
+    public Task<List<Subject>> GetAllSubjectsAsync() => Task.FromResult(_store.Subjects.ToList());
+    public Task<List<Subject>> GetSubjectsByIdsAsync(IEnumerable<int> ids) => Task.FromResult(_store.Subjects.Where(s => ids.Contains(s.Id)).ToList());
+    public Task<Subject> GetSubjectByIdAsync(int id) => Task.FromResult(_store.Subjects.FirstOrDefault(s => s.Id == id)!);
+    public Task<int> InsertSubjectAsync(Subject subject)
+    {
+        subject.Id = _store.NextSubjectId();
+        _store.Subjects.Add(subject);
+        return Task.FromResult(subject.Id);
+    }
+    public Task<int> UpdateSubjectAsync(Subject subject) => Task.FromResult(1);
+    public Task<int> DeleteSubjectAsync(Subject subject)
+    {
+        _store.Subjects.RemoveAll(s => s.Id == subject.Id);
+        return Task.FromResult(1);
+    }
 
+    // Schedule
+    public Task<List<Schedule>> GetAllSchedulesAsync() => Task.FromResult(_store.Schedules.ToList());
+    public Task<List<Schedule>> GetSchedulesBySubjectAsync(int subjectId) => Task.FromResult(_store.Schedules.Where(s => s.SubjectId == subjectId).ToList());
+    public Task<List<Schedule>> GetSchedulesByDayAsync(DiaSemana day) => Task.FromResult(_store.Schedules.Where(s => s.Day == day).ToList());
+    public Task<int> InsertScheduleAsync(Schedule schedule)
+    {
+        schedule.Id = _store.NextScheduleId();
+        _store.Schedules.Add(schedule);
+        return Task.FromResult(schedule.Id);
+    }
+    public Task<int> UpdateScheduleAsync(Schedule schedule) => Task.FromResult(1);
+    public Task<int> DeleteScheduleAsync(Schedule schedule)
+    {
+        _store.Schedules.RemoveAll(s => s.Id == schedule.Id);
+        return Task.FromResult(1);
+    }
     public Task<int> DeleteSchedulesBySubjectAsync(int subjectId)
     {
         int removed = _store.Schedules.RemoveAll(s => s.SubjectId == subjectId);
         return Task.FromResult(removed);
     }
-
     public Task<int> DeleteTasksBySubjectAsync(int subjectId)
     {
         int removed = _store.Tasks.RemoveAll(t => t.SubjectId == subjectId);
         return Task.FromResult(removed);
     }
+    public Task<Dictionary<int, List<Schedule>>> GetSchedulesForSubjectsAsync(IEnumerable<int> subjectIds) => Task.FromResult(new Dictionary<int, List<Schedule>>());
 
-    public Task<List<Subject>> GetAllSubjectsAsync() => throw new NotSupportedException();
-    public Task<List<Subject>> GetSubjectsByIdsAsync(IEnumerable<int> ids) => throw new NotSupportedException();
-    public Task<Subject> GetSubjectByIdAsync(int id) => throw new NotSupportedException();
-    public Task<int> InsertSubjectAsync(Subject subject) => throw new NotSupportedException();
-    public Task<int> UpdateSubjectAsync(Subject subject) => throw new NotSupportedException();
-    public Task<int> DeleteSubjectAsync(Subject subject) => throw new NotSupportedException();
-    public Task<List<Schedule>> GetSchedulesBySubjectAsync(int subjectId) => throw new NotSupportedException();
-    public Task<List<Schedule>> GetSchedulesByDayAsync(DiaSemana day) => throw new NotSupportedException();
-    public Task<int> InsertScheduleAsync(Schedule schedule) => throw new NotSupportedException();
-    public Task<int> UpdateScheduleAsync(Schedule schedule) => throw new NotSupportedException();
-    public Task<int> DeleteScheduleAsync(Schedule schedule) => throw new NotSupportedException();
-    public Task<Dictionary<int, List<Schedule>>> GetSchedulesForSubjectsAsync(IEnumerable<int> subjectIds) => throw new NotSupportedException();
-    public Task<List<TaskItem>> GetAllTasksAsync() => throw new NotSupportedException();
-    public Task<List<TaskItem>> GetTasksBySubjectAsync(int subjectId) => throw new NotSupportedException();
-    public Task<List<TaskItem>> GetTasksForTodayAsync() => throw new NotSupportedException();
-    public Task<List<TaskItem>> GetPendingTasksAsync(int daysBack = 60, int daysForward = 60) => throw new NotSupportedException();
-    public Task<TaskItem> GetTaskByIdAsync(int id) => throw new NotSupportedException();
-    public Task<int> InsertTaskAsync(TaskItem task) => throw new NotSupportedException();
-    public Task<int> UpdateTaskAsync(TaskItem task) => throw new NotSupportedException();
-    public Task<int> DeleteTaskAsync(TaskItem task) => throw new NotSupportedException();
-    public Task<List<Subtask>> GetSubtasksByTaskAsync(int taskItemId) => throw new NotSupportedException();
-    public Task<int> InsertSubtaskAsync(Subtask subtask) => throw new NotSupportedException();
-    public Task<int> UpdateSubtaskAsync(Subtask subtask) => throw new NotSupportedException();
-    public Task<int> DeleteSubtaskAsync(Subtask subtask) => throw new NotSupportedException();
-    public Task<int> DeleteSubtasksByTaskAsync(int taskItemId) => throw new NotSupportedException();
-    public Task<Dictionary<int, List<Subtask>>> GetSubtasksForTasksAsync(IEnumerable<int> taskIds) => throw new NotSupportedException();
+    // Task
+    public Task<List<TaskItem>> GetAllTasksAsync() => Task.FromResult(_store.Tasks.ToList());
+    public Task<List<TaskItem>> GetTasksBySubjectAsync(int subjectId) => Task.FromResult(_store.Tasks.Where(t => t.SubjectId == subjectId).ToList());
+    public Task<List<TaskItem>> GetTasksForTodayAsync() => Task.FromResult(_store.Tasks.Where(t => t.DueDate.Date == DateTime.Today).ToList());
+    public Task<List<TaskItem>> GetPendingTasksAsync(int daysBack = 60, int daysForward = 60) => Task.FromResult(_store.Tasks.Where(t => t.Status == ItemStatus.Pending).ToList());
+    public Task<TaskItem> GetTaskByIdAsync(int id) => Task.FromResult(_store.Tasks.FirstOrDefault(t => t.Id == id)!);
+    public Task<int> InsertTaskAsync(TaskItem task)
+    {
+        task.Id = _store.NextTaskId();
+        _store.Tasks.Add(task);
+        return Task.FromResult(task.Id);
+    }
+    public Task<int> UpdateTaskAsync(TaskItem task) => Task.FromResult(1);
+    public Task<int> DeleteTaskAsync(TaskItem task)
+    {
+        _store.Tasks.RemoveAll(t => t.Id == task.Id);
+        return Task.FromResult(1);
+    }
+    public Task<List<Subtask>> GetSubtasksByTaskAsync(int taskItemId) => Task.FromResult(new List<Subtask>());
+    public Task<int> InsertSubtaskAsync(Subtask subtask) => Task.FromResult(1);
+    public Task<int> UpdateSubtaskAsync(Subtask subtask) => Task.FromResult(1);
+    public Task<int> DeleteSubtaskAsync(Subtask subtask) => Task.FromResult(1);
+    public Task<int> DeleteSubtasksByTaskAsync(int taskItemId) => Task.FromResult(1);
+    public Task<Dictionary<int, List<Subtask>>> GetSubtasksForTasksAsync(IEnumerable<int> taskIds) => Task.FromResult(new Dictionary<int, List<Subtask>>());
+}
+
+public sealed class FakeSubjectService : ISubjectService
+{
+    private readonly InMemoryStore _store;
+
+    public FakeSubjectService(InMemoryStore store) => _store = store;
+
+    public Task<List<Subject>> GetAllAsync() => Task.FromResult(Subjects.ToList());
+    public Task<Subject> GetByIdAsync(int id) => Task.FromResult(Subjects.FirstOrDefault(s => s.Id == id)!);
+public Task<int> AddAsync(Subject subject)
+        {
+            subject.Id = NextSubjectId();
+            Subjects.Add(subject);
+            return Task.FromResult(subject.Id);
+        }
+        public Task<int> CreateAsync(Subject subject)
+        {
+            subject.Id = NextSubjectId();
+            Subjects.Add(subject);
+            return Task.FromResult(subject.Id);
+        }
+        public Task<int> UpdateAsync(Subject subject) => Task.FromResult(1);
+    public Task<int> DeleteAsync(Subject subject)
+    {
+        Subjects.RemoveAll(s => s.Id == subject.Id);
+        return Task.FromResult(1);
+    }
+    public Task<List<Schedule>> GetSchedulesAsync(int subjectId) => Task.FromResult(Schedules.Where(s => s.SubjectId == subjectId).ToList());
+    public Task<int> AddScheduleAsync(Schedule schedule) => Task.FromResult(1);
+    public Task<int> UpdateScheduleAsync(Schedule schedule) => Task.FromResult(1);
+    public Task<int> DeleteScheduleAsync(Schedule schedule) => Task.FromResult(1);
+    public Task<Dictionary<int, List<Schedule>>> GetSchedulesForSubjectsAsync(IEnumerable<int> subjectIds) => Task.FromResult(new Dictionary<int, List<Schedule>>());
 }
 
 public sealed class FakeGeminiClient : IGeminiClient
@@ -224,6 +282,9 @@ public sealed class FakeGeminiClient : IGeminiClient
 
     public string? LastVoiceContext { get; private set; }
 
+    public string? LastImageMimeType { get; private set; }
+    public byte[]? LastImageBytes { get; private set; }
+
     public Task<VoiceCommandResult> GetVoiceCommandsAsync(
         Stream audioStream,
         List<FunctionDeclaration> tools,
@@ -236,5 +297,21 @@ public sealed class FakeGeminiClient : IGeminiClient
         LastToday = today;
         LastVoiceContext = voiceContext;
         return Task.FromResult(Result);
+    }
+
+    public Task<TaskDraft?> GetTaskDraftFromImageAsync(
+        Stream imageStream,
+        string mimeType,
+        DateTime today,
+        string? voiceContext = null,
+        CancellationToken ct = default)
+    {
+        CallCount++;
+        LastVoiceContext = voiceContext;
+        var ms = new MemoryStream();
+        imageStream.CopyTo(ms);
+        LastImageBytes = ms.ToArray();
+        LastImageMimeType = mimeType;
+        return Task.FromResult<TaskDraft?>(null);
     }
 }

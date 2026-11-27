@@ -28,6 +28,7 @@
     <Compile Include="..\..\Calendario Estudiantil\Models\Subtask.cs" Link="Linked\Models\Subtask.cs" />
     <Compile Include="..\..\Calendario Estudiantil\Models\DayOfWeek.cs" Link="Linked\Models\DayOfWeek.cs" />
     <Compile Include="..\..\Calendario Estudiantil\Models\VoiceCommand.cs" Link="Linked\Models\VoiceCommand.cs" />
+    <Compile Include="..\..\Calendario Estudiantil\Models\TaskDraft.cs" Link="Linked\Models\TaskDraft.cs" />
     <Compile Include="..\..\Calendario Estudiantil\Models\VoiceCommandResult.cs" Link="Linked\Models\VoiceCommandResult.cs" />
     <Compile Include="..\..\Calendario Estudiantil\Models\ToolCallResult.cs" Link="Linked\Models\ToolCallResult.cs" />
 
@@ -40,6 +41,7 @@
     <Compile Include="..\..\Calendario Estudiantil\Services\Voice\IApiKeyStore.cs" Link="Linked\Voice\IApiKeyStore.cs" />
     <Compile Include="..\..\Calendario Estudiantil\Services\Voice\GeminiResponseParser.cs" Link="Linked\Voice\GeminiResponseParser.cs" />
     <Compile Include="..\..\Calendario Estudiantil\Services\Voice\GeminiVoiceClient.cs" Link="Linked\Voice\GeminiVoiceClient.cs" />
+    <Compile Include="..\..\Calendario Estudiantil\Services\Voice\TaskDraftParser.cs" Link="Linked\Voice\TaskDraftParser.cs" />
     <Compile Include="..\..\Calendario Estudiantil\Services\Voice\IGeminiClient.cs" Link="Linked\Voice\IGeminiClient.cs" />
     <Compile Include="..\..\Calendario Estudiantil\Services\Voice\IToolRegistry.cs" Link="Linked\Voice\IToolRegistry.cs" />
     <Compile Include="..\..\Calendario Estudiantil\Services\Voice\ToolRegistry.cs" Link="Linked\Voice\ToolRegistry.cs" />

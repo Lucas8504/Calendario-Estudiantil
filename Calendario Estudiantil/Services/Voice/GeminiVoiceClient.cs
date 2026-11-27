@@ -64,9 +64,39 @@ public sealed class GeminiVoiceClient : IGeminiClient
 
         byte[] audioBytes = await ReadAudioBytesAsync(audioStream, ct);
         string audioBase64 = Convert.ToBase64String(audioBytes);
-        string json = JsonSerializer.Serialize(
-            BuildRequest(audioBase64, tools, today, voiceContext),
-            new JsonSerializerOptions { WriteIndented = false });
+        string body = await SendWithRetriesAsync(
+            BuildRequest(audioBase64, tools, today, voiceContext), key, ct);
+        return GeminiResponseParser.Parse(body);
+    }
+
+    public async Task<TaskDraft?> GetTaskDraftFromImageAsync(
+        Stream imageStream,
+        string mimeType,
+        DateTime today,
+        string? voiceContext = null,
+        CancellationToken ct = default)
+    {
+        string? key = await _apiKeyStore.GetGeminiApiKeyAsync();
+        if (string.IsNullOrWhiteSpace(key))
+            throw new InvalidOperationException(
+                "Falta la API key de Gemini. Configurala en Ajustes → Asistente de voz " +
+                "(o definí GEMINI_API_KEY en escritorio) y volvé a intentar.");
+
+        byte[] imageBytes = await ReadAudioBytesAsync(imageStream, ct);
+        string imageBase64 = Convert.ToBase64String(imageBytes);
+        string body = await SendWithRetriesAsync(
+            BuildImageRequest(imageBase64, mimeType, today, voiceContext), key, ct);
+        return TaskDraftParser.Parse(body);
+    }
+
+    /// <summary>
+    /// Serializa el payload, lo envía con reintentos (transporte, HttpRequestException,
+    /// errores transitorios de servidor) y devuelve el cuerpo de la respuesta.
+    /// Núcleo compartido por la llamada de voz y la de imagen.
+    /// </summary>
+    private async Task<string> SendWithRetriesAsync(object payload, string apiKey, CancellationToken ct)
+    {
+        string json = JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = false });
 
         int attempt = 0;
         while (true)
@@ -76,13 +106,13 @@ public sealed class GeminiVoiceClient : IGeminiClient
             try
             {
                 using var request = new HttpRequestMessage(HttpMethod.Post, ModelUrl);
-                request.Headers.TryAddWithoutValidation("x-goog-api-key", key);
+                request.Headers.TryAddWithoutValidation("x-goog-api-key", apiKey);
                 request.Content = new StringContent(json, Encoding.UTF8, "application/json");
                 using var response = await _httpClient.SendAsync(request, ct);
                 string body = await response.Content.ReadAsStringAsync(ct);
 
                 if (response.IsSuccessStatusCode)
-                    return GeminiResponseParser.Parse(body);
+                    return body;
 
                 attempt++;
                 if (!IsTransient(response.StatusCode) || attempt > MaxRetries)
@@ -193,6 +223,48 @@ public sealed class GeminiVoiceClient : IGeminiClient
             tools = new[] { new { functionDeclarations } },
             toolConfig = new { functionCallingConfig = new { mode = "AUTO" } },
             generationConfig = new { temperature = 0.2 }
+        };
+    }
+
+    /// <summary>
+    /// Construye el payload para Gemini Vision (imagen + prompt de extracción de tarea).
+    /// No incluye tools ni function calling: el modelo responde JSON directo.
+    /// </summary>
+    private static object BuildImageRequest(string imageBase64, string mimeType, DateTime today, string? voiceContext = null)
+    {
+        string todayText = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) +
+                           " (" + today.ToString("dddd", CultureInfo.InvariantCulture) + ")";
+
+        var contextSection = string.IsNullOrWhiteSpace(voiceContext)
+            ? string.Empty
+            : $"\n\nCONTEXTO DE LA APLICACIÓN:\n{voiceContext.TrimEnd()}\n";
+
+        string systemInstruction =
+            $"Hoy es {todayText}.{contextSection}" +
+            "Eres el asistente de la app 'Calendario Estudiantil'. Analizá la imagen " +
+            "(una foto de un pizarrón, hoja o cuaderno escritos a mano o impresos) y " +
+            "extraé la tarea que contiene. Respondé ÚNICAMENTE con un objeto JSON, " +
+            "sin texto adicional ni markdown, con esta forma exacta:\n" +
+            "{\n" +
+            "  \"title\": \"título corto de la tarea o TP (máx 100 caracteres)\",\n" +
+            "  \"subject_name\": \"nombre de la materia tal como aparece en la imagen, o cadena vacía si no se puede determinar\",\n" +
+            "  \"due_date\": \"fecha de entrega en formato yyyy-MM-ddTHH:mm:ss, o null si no aparece\",\n" +
+            "  \"description\": \"contenido completo en lista: puntos, consignas, ejercicios y actividades a realizar, una por línea\",\n" +
+            "  \"uncertain\": true si la imagen es ilegible o no contiene una tarea, false en caso contrario\n" +
+            "}\n" +
+            "Reglas:\n" +
+            "- Para due_date usá la fecha de hoy como referencia para resolver 'mañana', 'el viernes', etc. Si la imagen solo da día de la semana, usá la próxima ocurrencia.\n" +
+            "- description: copiá TODOS los puntos y consignas visibles, en orden, cada uno en su propia línea precedido por '• '.\n" +
+            "- No inventes datos que no estén en la imagen.";
+
+        var imagePart = new { inlineData = new { mimeType, data = imageBase64 } };
+        var contents = new[] { new { role = "user", parts = new object[] { new { text = "Extraé la tarea de esta imagen:" }, imagePart } } };
+
+        return new
+        {
+            systemInstruction = new { parts = new[] { new { text = systemInstruction } } },
+            contents,
+            generationConfig = new { temperature = 0.1 }
         };
     }
 

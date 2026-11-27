@@ -12,9 +12,10 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
-                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>  <!-- 5: botón foto -->
+                <RowDefinition Height="Auto"/>  <!-- 6: asignar próxima clase -->
+                <RowDefinition Height="Auto"/>  <!-- 7: notificación -->
+                <RowDefinition Height="Auto"/>  <!-- 8: botones -->
             </Grid.RowDefinitions>
 
             <!-- Título -->
@@ -62,14 +63,21 @@
                 <TimePicker x:Name="DueTimePicker" Grid.Column="2" Format="HH:mm"/>
             </Grid>
 
+            <!-- Botón Cargar desde foto -->
+            <Button Grid.Row="5" x:Name="LoadFromPhotoButton"
+                    Text="📷 Cargar desde foto"
+                    Clicked="OnLoadFromPhoto"
+                    BackgroundColor="#E3F2FD" TextColor="#1976D2"
+                    Margin="0,0,0,10"/>
+
             <!-- Botón asignar a próxima clase -->
-            <Button Grid.Row="5" Text="📅 Asignar a próxima clase"
+            <Button Grid.Row="6" Text="📅 Asignar a próxima clase"
                     Clicked="OnAssignToNextClass"
                     BackgroundColor="#E3F2FD" TextColor="#1976D2"
                     Margin="0,0,0,15"/>
 
             <!-- Notificación -->
-            <VerticalStackLayout Grid.Row="6" Margin="0,0,0,15">
+            <VerticalStackLayout Grid.Row="7" Margin="0,0,0,15">
                 <Label Text="Notificar antes" FontSize="Medium" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#333333, Dark=#EEEEEE}"/>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -86,7 +94,7 @@
             </VerticalStackLayout>
 
             <!-- Botones -->
-            <HorizontalStackLayout Grid.Row="7" Spacing="15" HorizontalOptions="Center" Margin="0,20,0,0">
+            <HorizontalStackLayout Grid.Row="8" Spacing="15" HorizontalOptions="Center" Margin="0,20,0,0">
                 <Button Text="Cancelar" Clicked="OnCancel" WidthRequest="120"
                         BackgroundColor="#9E9E9E" TextColor="White"/>
                 <Button x:Name="SaveButton" Text="Crear" Clicked="OnSave" WidthRequest="120"
