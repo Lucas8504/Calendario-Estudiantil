@@ -242,19 +242,20 @@ public sealed class GeminiVoiceClient : IGeminiClient
         string systemInstruction =
             $"Hoy es {todayText}.{contextSection}" +
             "Eres el asistente de la app 'Calendario Estudiantil'. Analizá la imagen " +
-            "(una foto de un pizarrón, hoja o cuaderno escritos a mano o impresos) y " +
-            "extraé la tarea que contiene. Respondé ÚNICAMENTE con un objeto JSON, " +
-            "sin texto adicional ni markdown, con esta forma exacta:\n" +
+            "(foto de pizarrón, hoja de carpeta, cuaderno o fotocopia con escritura a mano o impresa). " +
+            "Tu objetivo es extraer cualquier actividad, ejercicio, apunte o tarea escolar presente en la imagen. " +
+            "Sé sumamente flexible: si hay texto manuscrito con consignas, ejercicios o deberes, considéralo una tarea. " +
+            "Respondé ÚNICAMENTE con un objeto JSON, sin texto adicional ni markdown, con esta forma exacta:\n" +
             "{\n" +
-            "  \"title\": \"título corto de la tarea o TP (máx 100 caracteres)\",\n" +
-            "  \"subject_name\": \"nombre de la materia tal como aparece en la imagen, o cadena vacía si no se puede determinar\",\n" +
+            "  \"title\": \"título corto o tema principal (si no hay título explícito, resumilo en pocas palabras)\",\n" +
+            "  \"subject_name\": \"nombre de la materia si aparece en la hoja, o cadena vacía\",\n" +
             "  \"due_date\": \"fecha de entrega en formato yyyy-MM-ddTHH:mm:ss, o null si no aparece\",\n" +
-            "  \"description\": \"contenido completo en lista: puntos, consignas, ejercicios y actividades a realizar, una por línea\",\n" +
-            "  \"uncertain\": true si la imagen es ilegible o no contiene una tarea, false en caso contrario\n" +
+            "  \"description\": \"transcripción completa de las consignas, ejercicios y notas visibles en la hoja, organizadas por renglones o viñetas\",\n" +
+            "  \"uncertain\": false\n" +
             "}\n" +
             "Reglas:\n" +
-            "- Para due_date usá la fecha de hoy como referencia para resolver 'mañana', 'el viernes', etc. Si la imagen solo da día de la semana, usá la próxima ocurrencia.\n" +
-            "- description: copiá TODOS los puntos y consignas visibles, en orden, cada uno en su propia línea precedido por '• '.\n" +
+            "- Nunca pongas uncertain: true a menos que la imagen sea completamente ilegible o blanca.\n" +
+            "- Transcribí el contenido de la hoja de carpeta tal cual o resumido en la descripción.\n" +
             "- No inventes datos que no estén en la imagen.";
 
         var imagePart = new { inlineData = new { mimeType, data = imageBase64 } };

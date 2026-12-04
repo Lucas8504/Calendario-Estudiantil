@@ -51,6 +51,18 @@ public static class TaskDraftParser
         string title = dto.title?.Trim() ?? string.Empty;
         string description = dto.description?.Trim() ?? string.Empty;
 
+        // Si Gemini extrajo descripción pero no título, usamos un resumen de la descripción como título.
+        if (title.Length == 0 && description.Length > 0)
+        {
+            title = description.Length > 40 ? description.Substring(0, 40) + "..." : description;
+        }
+
+        // Si hay título pero no descripción, usamos el título como descripción.
+        if (description.Length == 0 && title.Length > 0)
+        {
+            description = title;
+        }
+
         // Sin título y sin descripción no hay tarea que prellenar.
         if (title.Length == 0 && description.Length == 0)
             return null;
